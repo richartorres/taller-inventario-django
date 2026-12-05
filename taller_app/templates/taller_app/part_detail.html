@@ -1,0 +1,182 @@
+{% extends "taller_app/base.html" %}
+
+{% block title %}{{ part.name }} - Detalle{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+        <div class="flex items-start justify-between gap-4 border-b border-slate-100 pb-4 mb-4">
+            <div>
+                <span class="text-xs font-mono uppercase tracking-wider text-slate-500">{{ part.sku }}</span>
+                <h1 class="text-2xl font-bold text-slate-900">{{ part.name }}</h1>
+            </div>
+            <span class="bg-slate-100 text-slate-700 px-3 py-1 rounded-full text-xs font-medium">
+                {{ part.category.name }}
+            </span>
+        </div>
+
+        <dl class="grid grid-cols-1 {% if is_owner %}sm:grid-cols-4{% else %}sm:grid-cols-3{% endif %} gap-4 text-sm mb-6">
+            {% if is_owner %}
+                <div class="bg-slate-50 p-3 rounded-lg">
+                    <dt class="text-slate-500">Costo compra und.</dt>
+                    <dd class="text-lg font-semibold text-slate-900">${{ part.cost_price }}</dd>
+                </div>
+            {% endif %}
+            <div class="bg-slate-50 p-3 rounded-lg">
+                <dt class="text-slate-500">Precio venta und.</dt>
+                <dd class="text-lg font-semibold text-slate-900">${{ part.price }}</dd>
+            </div>
+            <div class="bg-slate-50 p-3 rounded-lg">
+                <dt class="text-slate-500">Stock disponible</dt>
+                <dd class="text-lg font-semibold text-slate-900">{{ part.stock }} unidades</dd>
+            </div>
+            <div class="bg-slate-50 p-3 rounded-lg">
+                <dt class="text-slate-500">Stock mínimo</dt>
+                <dd class="text-lg font-semibold {% if part.is_low_stock %}text-amber-600{% else %}text-slate-900{% endif %}">
+                    {{ part.min_stock }} unidades
+                </dd>
+            </div>
+        </dl>
+
+        <div class="flex items-center justify-between pt-2">
+            <a href="{% url 'taller_app:part_list' %}" class="text-sm text-slate-600 hover:underline">
+                ← Volver al listado
+            </a>
+            <div class="flex items-center gap-3">
+                {% if is_owner %}
+                    <a href="{% url 'taller_app:part_update' part.pk %}" class="bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-semibold px-3.5 py-2 rounded-lg transition">
+                        Editar
+                    </a>
+                    <a href="{% url 'taller_app:part_delete' part.pk %}" class="bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold px-3.5 py-2 rounded-lg transition">
+                        Eliminar
+                    </a>
+                {% else %}
+                    <span class="text-xs text-slate-400">Solo consulta</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+        <h2 class="text-lg font-bold text-slate-900 mb-3">Registrar compra o venta / uso</h2>
+        <form method="post" action="{% url 'taller_app:part_movement' part.pk %}" class="space-y-4">
+            {% csrf_token %}
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+                <div>
+                    <label for="{{ movement_form.movement_type.id_for_label }}" class="block text-xs font-medium text-slate-600 mb-1">
+                        {{ movement_form.movement_type.label }}
+                    </label>
+                    {{ movement_form.movement_type }}
+                </div>
+                <div>
+                    <label for="{{ movement_form.quantity.id_for_label }}" class="block text-xs font-medium text-slate-600 mb-1">
+                        {{ movement_form.quantity.label }}
+                    </label>
+                    {{ movement_form.quantity }}
+                </div>
+                <div>
+                    <label for="{{ movement_form.unit_price.id_for_label }}" class="block text-xs font-medium text-slate-600 mb-1">
+                        {{ movement_form.unit_price.label }}
+                    </label>
+                    {{ movement_form.unit_price }}
+                </div>
+                <div>
+                    <label for="{{ movement_form.note.id_for_label }}" class="block text-xs font-medium text-slate-600 mb-1">
+                        {{ movement_form.note.label }}
+                    </label>
+                    {{ movement_form.note }}
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
+                {% if is_owner %}
+                    <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
+                        {{ movement_form.update_part_cost }}
+                        <span>{{ movement_form.update_part_cost.label }}</span>
+                    </label>
+                {% else %}
+                    <span></span>
+                {% endif %}
+                <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold px-5 py-2 rounded-lg transition">
+                    Aplicar
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <h2 class="text-base font-bold text-slate-900">Historial de movimientos</h2>
+            <form method="get" class="flex items-center gap-2 text-xs">
+                <select name="type" class="rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white text-slate-700">
+                    <option value="">Todos los movimientos</option>
+                    {% for value, label in movement_choices %}
+                        <option value="{{ value }}" {% if movement_filter == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-3 py-1.5 rounded-lg transition">
+                    Filtrar
+                </button>
+            </form>
+        </div>
+        <table class="w-full text-left border-collapse text-sm">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-xs">
+                <tr>
+                    <th class="py-2.5 px-4">Tipo</th>
+                    <th class="py-2.5 px-4">Cant.</th>
+                    <th class="py-2.5 px-4">Valor und.</th>
+                    <th class="py-2.5 px-4">Total</th>
+                    {% if is_owner %}
+                        <th class="py-2.5 px-4">Ganancia</th>
+                    {% endif %}
+                    <th class="py-2.5 px-4">Detalle</th>
+                    <th class="py-2.5 px-4">Fecha</th>
+                    {% if is_owner %}
+                        <th class="py-2.5 px-4 text-right">Acción</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for mov in movements %}
+                <tr>
+                    <td class="py-2.5 px-4">
+                        {% if mov.movement_type == "IN" %}
+                            <span class="bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full text-xs font-semibold">
+                                Compra / Entrada
+                            </span>
+                        {% else %}
+                            <span class="bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full text-xs font-semibold">
+                                Venta / Uso
+                            </span>
+                        {% endif %}
+                    </td>
+                    <td class="py-2.5 px-4 font-semibold">{{ mov.quantity }} und.</td>
+                    <td class="py-2.5 px-4">${{ mov.unit_price }}</td>
+                    <td class="py-2.5 px-4 font-semibold">${{ mov.total_value }}</td>
+                    {% if is_owner %}
+                        <td class="py-2.5 px-4 text-emerald-700 font-medium">
+                            {% if mov.movement_type == "OUT" %}${{ mov.estimated_profit }}{% else %}-{% endif %}
+                        </td>
+                    {% endif %}
+                    <td class="py-2.5 px-4 text-slate-600">{{ mov.note|default:"-" }}</td>
+                    <td class="py-2.5 px-4 text-slate-500 text-xs">{{ mov.created_at|date:"d/m/Y H:i" }}</td>
+                    {% if is_owner %}
+                        <td class="py-2.5 px-4 text-right">
+                            <a href="{% url 'taller_app:movement_update' mov.pk %}" class="text-xs text-slate-700 hover:underline font-medium">
+                                Corregir precio
+                            </a>
+                        </td>
+                    {% endif %}
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="{% if is_owner %}8{% else %}6{% endif %}" class="py-6 px-4 text-center text-slate-500">
+                        No hay movimientos registrados para este filtro.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

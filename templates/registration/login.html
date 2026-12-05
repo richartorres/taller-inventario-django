@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iniciar sesión - Control de Inventario</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex items-center justify-center px-4">
+    <div class="w-full max-w-sm bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+        <h1 class="text-xl font-bold text-slate-900 mb-1">Iniciar sesión</h1>
+        <p class="text-xs text-slate-500 mb-5">Ingresa tus credenciales para acceder al sistema.</p>
+
+        {% if form.errors %}
+            <div class="mb-4 px-3 py-2 rounded-lg text-xs font-medium bg-rose-50 border border-rose-200 text-rose-800">
+                Usuario o contraseña incorrectos.
+            </div>
+        {% endif %}
+
+        <form method="post" class="space-y-4">
+            {% csrf_token %}
+            <div>
+                <label for="id_username" class="block text-xs font-medium text-slate-700 mb-1">Usuario</label>
+                <input type="text" name="username" id="id_username" required autofocus
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label for="id_password" class="block text-xs font-medium text-slate-700 mb-1">Contraseña</label>
+                <input type="password" name="password" id="id_password" required
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            </div>
+            <button type="submit"
+                class="w-full bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold py-2 rounded-lg transition">
+                Entrar
+            </button>
+        </form>
+    </div>
+</body>
+</html>

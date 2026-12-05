@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Taller de Repuestos{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #ffffff !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen">
+    <nav class="bg-slate-900 text-white shadow no-print">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+            <a href="{% url 'taller_app:part_list' %}" class="text-lg font-bold tracking-wide">
+                Taller de Repuestos
+            </a>
+            <div class="flex items-center gap-4 text-sm">
+                <a href="{% url 'taller_app:part_list' %}" class="hover:text-amber-300 transition">
+                    Inventario
+                </a>
+                <a href="{% url 'taller_app:category_list_create' %}" class="hover:text-amber-300 transition">
+                    Categorías
+                </a>
+                {% if is_owner %}
+                    <a href="{% url 'taller_app:movement_report' %}" class="hover:text-amber-300 transition">
+                        Ventas y Reportes
+                    </a>
+                {% endif %}
+                <a href="{% url 'taller_app:part_create' %}" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold px-3 py-1.5 rounded transition">
+                    + Nuevo repuesto
+                </a>
+
+                {% if user.is_authenticated %}
+                    <span class="text-xs text-slate-400 pl-2 border-l border-slate-700">
+                        {{ user.username }}
+                    </span>
+                    <form method="post" action="{% url 'logout' %}" class="inline">
+                        {% csrf_token %}
+                        <button type="submit" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded transition">
+                            Salir
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-5xl mx-auto px-4 py-8">
+        {% if messages %}
+            <div class="space-y-2 mb-6">
+                {% for message in messages %}
+                    <div class="px-4 py-3 rounded-lg text-sm font-medium border {% if message.tags == 'error' %}bg-rose-50 border-rose-200 text-rose-800{% else %}bg-emerald-50 border-emerald-200 text-emerald-800{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

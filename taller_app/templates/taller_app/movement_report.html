@@ -1,0 +1,207 @@
+{% extends "taller_app/base.html" %}
+
+{% block title %}Ventas y Reportes - Taller{% endblock %}
+
+{% block content %}
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+    <div>
+        <h1 class="text-2xl font-bold text-slate-900">Ventas, Compras y Ganancias</h1>
+        <p class="text-sm text-slate-500">Consulta el movimiento diario, semanal, mensual, anual e histórico del negocio.</p>
+    </div>
+    <div class="flex items-center gap-2 no-print">
+        <a
+            href="{% url 'taller_app:movement_export_csv' %}?period={{ period }}&month={{ month_str }}&year={{ year_str }}&type={{ movement_type }}"
+            class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold px-3.5 py-2 rounded-lg transition"
+        >
+            Exportar CSV
+        </a>
+        <button
+            type="button"
+            onclick="window.print()"
+            class="bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-sm font-semibold px-3.5 py-2 rounded-lg transition"
+        >
+            Imprimir / PDF
+        </button>
+    </div>
+</div>
+
+<div class="flex flex-wrap gap-2 mb-5 no-print">
+    <a href="?period=today{% if movement_type %}&type={{ movement_type }}{% endif %}" class="px-3.5 py-1.5 rounded-lg text-sm font-medium border {% if period == 'today' and not month_str and not year_str %}bg-slate-900 text-white border-slate-900{% else %}bg-white text-slate-700 border-slate-300 hover:bg-slate-50{% endif %}">
+        Hoy
+    </a>
+    <a href="?period=week{% if movement_type %}&type={{ movement_type }}{% endif %}" class="px-3.5 py-1.5 rounded-lg text-sm font-medium border {% if period == 'week' and not month_str and not year_str %}bg-slate-900 text-white border-slate-900{% else %}bg-white text-slate-700 border-slate-300 hover:bg-slate-50{% endif %}">
+        Esta semana
+    </a>
+    <a href="?period=month{% if movement_type %}&type={{ movement_type }}{% endif %}" class="px-3.5 py-1.5 rounded-lg text-sm font-medium border {% if period == 'month' and not month_str and not year_str %}bg-slate-900 text-white border-slate-900{% else %}bg-white text-slate-700 border-slate-300 hover:bg-slate-50{% endif %}">
+        Este mes
+    </a>
+    <a href="?period=year{% if movement_type %}&type={{ movement_type }}{% endif %}" class="px-3.5 py-1.5 rounded-lg text-sm font-medium border {% if period == 'year' and not month_str and not year_str %}bg-slate-900 text-white border-slate-900{% else %}bg-white text-slate-700 border-slate-300 hover:bg-slate-50{% endif %}">
+        Este año
+    </a>
+    <a href="?period=all{% if movement_type %}&type={{ movement_type }}{% endif %}" class="px-3.5 py-1.5 rounded-lg text-sm font-medium border {% if period == 'all' and not month_str and not year_str %}bg-slate-900 text-white border-slate-900{% else %}bg-white text-slate-700 border-slate-300 hover:bg-slate-50{% endif %}">
+        Histórico total
+    </a>
+</div>
+
+<form method="get" class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 mb-6 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end no-print">
+    <input type="hidden" name="period" value="{{ period }}">
+    <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1">Mes específico</label>
+        <input type="month" name="month" value="{{ month_str }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+    </div>
+    <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1">Año específico</label>
+        <input type="number" name="year" value="{{ year_str }}" placeholder="Ej. 2026" min="2020" max="2100" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+    </div>
+    <div>
+        <label class="block text-xs font-medium text-slate-600 mb-1">Tipo</label>
+        <select name="type" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+            <option value="">Compras y Ventas</option>
+            {% for value, label in movement_choices %}
+                <option value="{{ value }}" {% if movement_type == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="flex gap-2">
+        <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold px-4 py-2 rounded-lg text-sm transition">
+            Consultar
+        </button>
+        <a href="{% url 'taller_app:movement_report' %}" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-lg text-sm flex items-center">
+            Hoy
+        </a>
+    </div>
+</form>
+
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+        <p class="text-xs text-slate-500">Operaciones</p>
+        <p class="text-xl font-bold text-slate-900 mt-1">{{ summary.total_operations }}</p>
+    </div>
+    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+        <p class="text-xs text-slate-500">Total ventas / salidas</p>
+        <p class="text-xl font-bold text-slate-900 mt-1">${{ summary.total_sales }}</p>
+    </div>
+    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+        <p class="text-xs text-slate-500">Total compras a proveedor</p>
+        <p class="text-xl font-bold text-slate-900 mt-1">${{ summary.total_purchases }}</p>
+    </div>
+    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+        <p class="text-xs text-slate-500">Ganancia estimada</p>
+        <p class="text-xl font-bold text-emerald-600 mt-1">${{ summary.total_profit }}</p>
+    </div>
+</div>
+
+<div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden mb-8">
+    <div class="px-6 py-4 border-b border-slate-100">
+        <h2 class="text-base font-bold text-slate-900">Detalle de movimientos del periodo</h2>
+    </div>
+    <table class="w-full text-left border-collapse text-sm">
+        <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-xs">
+            <tr>
+                <th class="py-2.5 px-4">Fecha</th>
+                <th class="py-2.5 px-4">Repuesto</th>
+                <th class="py-2.5 px-4">Tipo</th>
+                <th class="py-2.5 px-4">Cant.</th>
+                <th class="py-2.5 px-4">Valor und.</th>
+                <th class="py-2.5 px-4">Total</th>
+                <th class="py-2.5 px-4">Ganancia</th>
+                <th class="py-2.5 px-4 text-right no-print">Acción</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+            {% for mov in movements %}
+            <tr>
+                <td class="py-2.5 px-4 text-xs text-slate-500">{{ mov.created_at|date:"d/m/Y H:i" }}</td>
+                <td class="py-2.5 px-4 font-medium">
+                    <a href="{% url 'taller_app:part_detail' mov.part.pk %}" class="text-blue-700 hover:underline">
+                        {{ mov.part.sku }} - {{ mov.part.name }}
+                    </a>
+                </td>
+                <td class="py-2.5 px-4">
+                    {% if mov.movement_type == "IN" %}
+                        <span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full text-xs font-semibold">Compra</span>
+                    {% else %}
+                        <span class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap">Venta</span>
+                    {% endif %}
+                </td>
+                <td class="py-2.5 px-4">{{ mov.quantity }}</td>
+                <td class="py-2.5 px-4">${{ mov.unit_price }}</td>
+                <td class="py-2.5 px-4 font-semibold">${{ mov.total_value }}</td>
+                <td class="py-2.5 px-4 text-emerald-700 font-medium">
+                    {% if mov.movement_type == "OUT" %}${{ mov.estimated_profit }}{% else %}-{% endif %}
+                </td>
+                <td class="py-2.5 px-4 text-right no-print">
+                    <a href="{% url 'taller_app:movement_update' mov.pk %}" class="text-xs text-slate-700 hover:underline font-medium">
+                        Corregir precio
+                    </a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="8" class="py-6 px-4 text-center text-slate-500">
+                    No hay movimientos registrados en este periodo.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-100">
+            <h2 class="text-sm font-bold text-slate-900">Comparativo mes a mes</h2>
+        </div>
+        <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase">
+                <tr>
+                    <th class="py-2 px-4">Mes</th>
+                    <th class="py-2 px-4">Ventas</th>
+                    <th class="py-2 px-4">Compras</th>
+                    <th class="py-2 px-4">Ganancia</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for row in monthly_breakdown %}
+                <tr>
+                    <td class="py-2 px-4 font-medium">{{ row.month|date:"Y-m" }}</td>
+                    <td class="py-2 px-4">${{ row.sales }}</td>
+                    <td class="py-2 px-4">${{ row.purchases }}</td>
+                    <td class="py-2 px-4 text-emerald-700 font-semibold">${{ row.profit }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4" class="py-4 px-4 text-center text-slate-500">Sin datos mensuales aún.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-100">
+            <h2 class="text-sm font-bold text-slate-900">Comparativo año a año</h2>
+        </div>
+        <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase">
+                <tr>
+                    <th class="py-2 px-4">Año</th>
+                    <th class="py-2 px-4">Ventas</th>
+                    <th class="py-2 px-4">Compras</th>
+                    <th class="py-2 px-4">Ganancia</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for row in yearly_breakdown %}
+                <tr>
+                    <td class="py-2 px-4 font-medium">{{ row.year|date:"Y" }}</td>
+                    <td class="py-2 px-4">${{ row.sales }}</td>
+                    <td class="py-2 px-4">${{ row.purchases }}</td>
+                    <td class="py-2 px-4 text-emerald-700 font-semibold">${{ row.profit }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4" class="py-4 px-4 text-center text-slate-500">Sin datos anuales aún.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

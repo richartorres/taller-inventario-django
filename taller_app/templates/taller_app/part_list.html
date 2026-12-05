@@ -1,0 +1,135 @@
+{% extends "taller_app/base.html" %}
+
+{% block title %}Inventario de repuestos{% endblock %}
+
+{% block content %}
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+    <div>
+        <h1 class="text-2xl font-bold text-slate-900">Inventario de repuestos</h1>
+        <p class="text-sm text-slate-500">Consulta, filtra y administra las piezas del taller.</p>
+    </div>
+    <a href="{% url 'taller_app:part_create' %}" class="inline-block bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium px-4 py-2 rounded-lg transition">
+        + Nuevo repuesto
+    </a>
+</div>
+
+<div class="grid grid-cols-2 {% if is_owner %}lg:grid-cols-4{% else %}sm:grid-cols-3{% endif %} gap-4 mb-6">
+    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+        <p class="text-xs text-slate-500">Referencias</p>
+        <p class="text-xl font-bold text-slate-900 mt-1">{{ summary.total_parts }}</p>
+    </div>
+    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+        <p class="text-xs text-slate-500">Unidades en bodega</p>
+        <p class="text-xl font-bold text-slate-900 mt-1">{{ summary.total_units }}</p>
+    </div>
+    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+        <p class="text-xs text-slate-500">Stock bajo (reponer)</p>
+        <p class="text-xl font-bold text-amber-600 mt-1">{{ summary.low_stock_count }}</p>
+    </div>
+    {% if is_owner %}
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+            <p class="text-xs text-slate-500">Valor estimado</p>
+            <p class="text-xl font-bold text-slate-900 mt-1">${{ summary.estimated_value }}</p>
+        </div>
+    {% endif %}
+</div>
+
+<form method="get" class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 mb-6 space-y-3">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <input
+            type="text"
+            name="q"
+            value="{{ query }}"
+            placeholder="Buscar por SKU o nombre..."
+            class="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+        >
+        <select name="category" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+            <option value="">Todas las categorías</option>
+            {% for cat in categories %}
+                <option value="{{ cat.pk }}" {% if selected_category == cat.pk|stringformat:"s" %}selected{% endif %}>
+                    {{ cat.name }}
+                </option>
+            {% endfor %}
+        </select>
+        <div class="flex gap-2">
+            <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold px-4 py-2 rounded-lg text-sm transition">
+                Filtrar
+            </button>
+            <a href="{% url 'taller_app:part_list' %}" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-lg text-sm flex items-center transition">
+                Limpiar
+            </a>
+        </div>
+    </div>
+
+    <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
+        <input type="checkbox" name="low_stock" value="1" {% if low_stock_only %}checked{% endif %} class="rounded border-slate-300">
+        Mostrar solo repuestos con stock igual o menor a su mínimo configurado
+    </label>
+</form>
+
+<div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+    <table class="w-full text-left border-collapse text-sm">
+        <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-xs">
+            <tr>
+                <th class="py-3 px-4">SKU</th>
+                <th class="py-3 px-4">Repuesto</th>
+                <th class="py-3 px-4">Categoría</th>
+                <th class="py-3 px-4">Precio</th>
+                <th class="py-3 px-4">Stock</th>
+                <th class="py-3 px-4 text-right">Acciones</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+            {% for part in parts %}
+            <tr class="hover:bg-slate-50 {% if part.is_low_stock %}bg-amber-50/40{% endif %}">
+                <td class="py-3 px-4 font-mono text-xs font-semibold text-slate-700">{{ part.sku }}</td>
+                <td class="py-3 px-4 font-medium">
+                    <a href="{% url 'taller_app:part_detail' part.pk %}" class="text-blue-700 hover:underline">
+                        {{ part.name }}
+                    </a>
+                </td>
+                <td class="py-3 px-4">
+                    <span class="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full text-xs font-medium">
+                        {{ part.category.name }}
+                    </span>
+                </td>
+                <td class="py-3 px-4 font-medium">${{ part.price }}</td>
+                <td class="py-3 px-4">
+                    {% if part.stock == 0 %}
+                        <span class="bg-rose-100 text-rose-800 px-2.5 py-1 rounded-full text-xs font-semibold">
+                            Sin stock (mín. {{ part.min_stock }})
+                        </span>
+                    {% elif part.is_low_stock %}
+                        <span class="bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full text-xs font-semibold">
+                            {{ part.stock }} und. · Reponer (mín. {{ part.min_stock }})
+                        </span>
+                    {% else %}
+                        <span class="bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full text-xs font-semibold">
+                            {{ part.stock }} und.
+                        </span>
+                    {% endif %}
+                </td>
+                <td class="py-3 px-4 text-right space-x-2">
+                    {% if is_owner %}
+                        <a href="{% url 'taller_app:part_update' part.pk %}" class="text-slate-700 hover:underline mr-2">
+                            Editar
+                        </a>
+                        <a href="{% url 'taller_app:part_delete' part.pk %}" class="text-rose-600 hover:underline">
+                            Eliminar
+                        </a>
+                    {% else %}
+                        <span class="text-xs text-slate-400">Solo consulta</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="6" class="py-8 px-4 text-center text-slate-500">
+                    No se encontraron repuestos con esos criterios.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

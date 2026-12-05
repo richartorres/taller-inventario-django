@@ -1,0 +1,58 @@
+{% extends "taller_app/base.html" %}
+
+{% block title %}Categorías - Taller de Repuestos{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+    <h1 class="text-2xl font-bold text-slate-900">Categorías de repuestos</h1>
+    <p class="text-sm text-slate-500">Crea nuevas categorías para organizar el catálogo del taller.</p>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 h-fit">
+        <h2 class="text-base font-bold text-slate-900 mb-3">Nueva categoría</h2>
+        <form method="post" class="space-y-4">
+            {% csrf_token %}
+            {% for field in form %}
+                <div>
+                    <label for="{{ field.id_for_label }}" class="block text-sm font-medium text-slate-700 mb-1">
+                        {{ field.label }}
+                    </label>
+                    {{ field }}
+                    {% if field.errors %}
+                        <p class="text-rose-600 text-xs mt-1">{{ field.errors|striptags }}</p>
+                    {% endif %}
+                </div>
+            {% endfor %}
+            <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold py-2 rounded-lg transition">
+                Crear categoría
+            </button>
+        </form>
+    </div>
+
+    <div class="md:col-span-2 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <table class="w-full text-left border-collapse text-sm">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase text-xs">
+                <tr>
+                    <th class="py-3 px-4">Categoría</th>
+                    <th class="py-3 px-4 text-right">Repuestos</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for category in categories %}
+                <tr class="hover:bg-slate-50">
+                    <td class="py-3 px-4 font-medium text-slate-900">{{ category.name }}</td>
+                    <td class="py-3 px-4 text-right text-slate-600">{{ category.parts_count }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="2" class="py-6 px-4 text-center text-slate-500">
+                        Aún no hay categorías creadas.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

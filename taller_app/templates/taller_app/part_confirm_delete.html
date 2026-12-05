@@ -1,0 +1,22 @@
+{% extends "taller_app/base.html" %}
+
+{% block title %}Eliminar {{ part.name }}{% endblock %}
+
+{% block content %}
+<div class="max-w-lg mx-auto bg-white p-6 rounded-xl shadow-sm border border-rose-200">
+    <h1 class="text-xl font-bold text-rose-700 mb-2">Confirmar eliminación</h1>
+    <p class="text-sm text-slate-600 mb-6">
+        ¿Seguro que deseas eliminar el repuesto <strong>{{ part.sku }} - {{ part.name }}</strong>? Esta acción no se puede deshacer.
+    </p>
+
+    <form method="post" class="flex items-center gap-3">
+        {% csrf_token %}
+        <button type="submit" class="bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold px-4 py-2 rounded-lg transition">
+            Sí, eliminar
+        </button>
+        <a href="{% url 'taller_app:part_detail' part.pk %}" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm px-4 py-2 rounded-lg transition">
+            Cancelar
+        </a>
+    </form>
+</div>
+{% endblock %}
